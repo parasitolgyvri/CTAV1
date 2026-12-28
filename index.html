@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoChart SR & Fibonacci (Tanpa API Key)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            dark: {
+              950: '#090d16',
+              900: '#0f172a',
+              800: '#1e293b',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f1f5f9;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+    }
+    .drop-active {
+      border-color: #38bdf8 !important;
+      background: rgba(56, 189, 248, 0.08) !important;
+    }
+    .golden-row {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.18) 0%, rgba(245, 158, 11, 0.04) 100%);
+      border-left: 3px solid #f59e0b;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-dark-950/90 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white">AutoChart SR &amp; Fibonacci</h1>
+          <p class="text-xs text-slate-400">100% Tempatan di Pelayar • <span class="text-emerald-400 font-medium">Tiada API Key Diperlukan</span></p>
+        </div>
+      </div>
+
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        Offline Pixel Scanner
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Column: Upload & Settings -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+      <div class="glass-card rounded-2xl p-5 shadow-xl">
+        <h2 class="text-sm font-semibold text-slate-200 mb-3 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+          1. Muat Naik Gambar Chart
+        </h2>
+
+        <!-- Drop Zone -->
+        <div
+          id="dropZone"
+          class="relative border-2 border-dashed border-slate-700 rounded-xl p-6 text-center cursor-pointer hover:border-sky-500/70 transition bg-slate-950/50"
+        >
+          <input
+            id="chartFileInput"
+            type="file"
+            accept="image/png, image/jpeg, image/webp"
+            class="hidden"
+          />
+          <div id="uploadPlaceholder" class="flex flex-col items-center gap-2">
+            <div class="w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center text-sky-400">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <p class="text-sm font-medium text-slate-200">Klik atau seret gambar chart ke sini</p>
+            <p class="text-xs text-slate-400">PNG, JPG, WEBP • Atau tekan <strong>Ctrl+V</strong> untuk tampal</p>
+          </div>
+
+          <div id="previewContainer" class="hidden flex-col gap-3">
+            <img id="chartPreview" alt="Pratonton Chart" class="w-full max-h-56 object-contain rounded-lg border border-slate-800 bg-black" />
+            <div class="flex items-center justify-between text-xs">
+              <span id="fileNameLabel" class="text-slate-400 truncate max-w-[70%]"></span>
+              <button type="button" id="removeImageBtn" class="text-rose-400 hover:text-rose-300 font-medium">
+                Buang
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Price Scale Calibration -->
+        <div class="mt-4 p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+          <p class="text-xs font-semibold text-slate-300 mb-2">Kalibrasi Harga (Pilihan)</p>
+          <p class="text-[11px] text-slate-500 mb-2.5">Isi jika mahu nombor harga tepat. Jika kosong, sistem akan tunjuk skala % &amp; garis visual di atas chart.</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="highPriceInput" class="block text-[11px] text-slate-400 mb-1">Harga Tertinggi (Chart)</label>
+              <input id="highPriceInput" type="number" step="any" placeholder="cth: 2680.50"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="lowPriceInput" class="block text-[11px] text-slate-400 mb-1">Harga Terendah (Chart)</label>
+              <input id="lowPriceInput" type="number" step="any" placeholder="cth: 2610.00"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-sky-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 mt-2.5">
+            <div>
+              <label for="pairInput" class="block text-[11px] text-slate-400 mb-1">Pair / Aset</label>
+              <input id="pairInput" type="text" placeholder="cth: XAUUSD"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="timeframeSelect" class="block text-[11px] text-slate-400 mb-1">Timeframe</label>
+              <select id="timeframeSelect"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500">
+                <option value="M5">M5</option>
+                <option value="M15">M15</option>
+                <option value="M30">M30</option>
+                <option value="H1" selected>H1</option>
+                <option value="H4">H4</option>
+                <option value="D1">D1</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toggles -->
+        <div class="mt-3 space-y-2">
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 cursor-pointer">
+            <div>
+              <p class="text-xs font-semibold text-amber-300">Auto Fibonacci</p>
+              <p class="text-[11px] text-slate-400">Lukis paras 0.236–0.786 &amp; Golden Zone (0.5–0.618)</p>
+            </div>
+            <input id="fiboToggle" type="checkbox" checked class="w-4 h-4 accent-amber-500 rounded" />
+          </label>
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/30 cursor-pointer">
+            <div>
+              <p class="text-xs font-semibold text-sky-300">Lukis Garisan S&amp;R di Atas Chart</p>
+              <p class="text-[11px] text-slate-400">Tunjuk garisan Support (Hijau) &amp; Resistance (Merah)</p>
+            </div>
+            <input id="srOverlayToggle" type="checkbox" checked class="w-4 h-4 accent-sky-500 rounded" />
+          </label>
+        </div>
+
+        <!-- Error Box -->
+        <div id="errorBox" class="hidden mt-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-300 text-xs"></div>
+
+        <!-- Analyze Button -->
+        <button
+          id="analyzeBtn"
+          class="mt-4 w-full py-3 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-emerald-500 to-sky-600 hover:from-emerald-400 hover:to-sky-500 shadow-lg shadow-emerald-500/20 disabled:opacity-50 transition flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span>Analisis Chart Sekarang</span>
+        </button>
+      </div>
+
+      <!-- Disclaimer -->
+      <div class="rounded-xl p-3.5 bg-slate-900/70 border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+        <strong class="text-slate-300">Nota:</strong> Versi ini berfungsi <strong>100% tanpa API Key</strong> menggunakan algoritma pengimbasan piksel candlestick terus dalam pelayar anda. Ia adalah alat bantuan teknikal visual dan bukan nasihat kewangan.
+      </div>
+    </section>
+
+    <!-- Right Column: Results -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+
+      <!-- Empty State -->
+      <div id="emptyState" class="glass-card rounded-2xl p-10 text-center flex flex-col items-center justify-center min-h-[420px]">
+        <div class="w-16 h-16 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center mb-4 text-slate-500">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+          </svg>
+        </div>
+        <h3 class="text-base font-semibold text-slate-200">Sedia Untuk Imbasan Chart</h3>
+        <p class="text-xs text-slate-400 mt-1 max-w-sm">
+          Muat naik tangkapan skrin chart anda (TradingView, MT4, MT5) dan tekan <strong>Analisis Chart Sekarang</strong>. Tiada API Key atau internet luar diperlukan.
+        </p>
+      </div>
+
+      <!-- Result Content -->
+      <div id="resultContainer" class="hidden flex-col gap-4">
+
+        <!-- Signal Banner -->
+        <div id="signalCard" class="glass-card rounded-2xl p-5 border-l-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Cadangan Signal Hari Ini</p>
+              <div class="flex items-center gap-3 mt-1">
+                <span id="signalBadge" class="text-2xl font-extrabold tracking-tight">—</span>
+                <span id="pairTimeframeTag" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono"></span>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="text-[11px] text-slate-400">Skor Trend &amp; SR</p>
+              <p id="confidenceValue" class="text-xl font-bold font-mono text-white">—</p>
+              <p id="rrValue" class="text-[11px] text-sky-400 font-mono">R:R —</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+            <div class="rounded-xl p-3 bg-slate-950/70 border border-slate-800">
+              <p class="text-[10px] uppercase text-slate-400 font-semibold">Entry (Anggaran)</p>
+              <p id="entryValue" class="text-sm font-mono font-semibold text-sky-300 mt-1">—</p>
+            </div>
+            <div class="rounded-xl p-3 bg-slate-950/70 border border-emerald-900/50">
+              <p class="text-[10px] uppercase text-emerald-400 font-semibold">Target Profit 1</p>
+              <p id="tp1Value" class="text-sm font-mono font-semibold text-emerald-300 mt-1">—</p>
+            </div>
+            <div class="rounded-xl p-3 bg-slate-950/70 border border-emerald-900/50">
+              <p class="text-[10px] uppercase text-emerald-400 font-semibold">Target Profit 2</p>
+              <p id="tp2Value" class="text-sm font-mono font-semibold text-emerald-300 mt-1">—</p>
+            </div>
+            <div class="rounded-xl p-3 bg-slate-950/70 border border-rose-900/50">
+              <p class="text-[10px] uppercase text-rose-400 font-semibold">Stop Loss</p>
+              <p id="slValue" class="text-sm font-mono font-semibold text-rose-300 mt-1">—</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Annotated Chart Canvas -->
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <h3 class="text-xs font-semibold text-slate-200 uppercase tracking-wider">Visual Garisan S&amp;R &amp; Fibonacci</h3>
+            <button id="downloadImgBtn" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+              Muat Turun Gambar
+            </button>
+          </div>
+          <div class="rounded-xl overflow-hidden border border-slate-800 bg-black">
+            <canvas id="annotatedCanvas" class="w-full h-auto block"></canvas>
+          </div>
+        </div>
+
+        <!-- Support & Resistance Lists -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="glass-card rounded-2xl p-4">
+            <h3 class="text-xs font-semibold text-rose-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-rose-400"></span> Paras Resistance
+            </h3>
+            <ul id="resistanceList" class="space-y-2 text-xs font-mono"></ul>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <h3 class="text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Paras Support
+            </h3>
+            <ul id="supportList" class="space-y-2 text-xs font-mono"></ul>
+          </div>
+        </div>
+
+        <!-- Auto Fibonacci Table -->
+        <div id="fiboCard" class="glass-card rounded-2xl p-4 border border-amber-500/30">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-xs font-semibold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span> Auto Fibonacci Retracement &amp; Extension
+            </h3>
+            <span id="fiboSwingMeta" class="text-[11px] font-mono text-slate-400"></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="text-left text-slate-400 border-b border-slate-800">
+                  <th class="py-2 pr-2 font-medium">Paras</th>
+                  <th class="py-2 pr-2 font-medium">Nilai</th>
+                  <th class="py-2 font-medium">Catatan</th>
+                </tr>
+              </thead>
+              <tbody id="fiboTableBody" class="divide-y divide-slate-800/60 font-mono"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Technical Reasoning -->
+        <div class="glass-card rounded-2xl p-5">
+          <h3 class="text-xs font-semibold text-sky-400 uppercase tracking-wider mb-2">Ringkasan Analisis</h3>
+          <p id="reasoningText" class="text-xs text-slate-300 leading-relaxed whitespace-pre-line"></p>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-800/70 py-4 text-center text-[11px] text-slate-500">
+    AutoChart SR &amp; Fibonacci Analyzer (Versi Tanpa API Key) • Sedia untuk GitHub Pages
+  </footer>
+
+  <!-- Hidden canvas for pixel processing -->
+  <canvas id="workCanvas" class="hidden"></canvas>
+
+  <script>
+    const dropZone = document.getElementById('dropZone');
+    const chartFileInput = document.getElementById('chartFileInput');
+    const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+    const previewContainer = document.getElementById('previewContainer');
+    const chartPreview = document.getElementById('chartPreview');
+    const fileNameLabel = document.getElementById('fileNameLabel');
+    const removeImageBtn = document.getElementById('removeImageBtn');
+
+    const highPriceInput = document.getElementById('highPriceInput');
+    const lowPriceInput = document.getElementById('lowPriceInput');
+    const pairInput = document.getElementById('pairInput');
+    const timeframeSelect = document.getElementById('timeframeSelect');
+    const fiboToggle = document.getElementById('fiboToggle');
+    const srOverlayToggle = document.getElementById('srOverlayToggle');
+
+    const errorBox = document.getElementById('errorBox');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const emptyState = document.getElementById('emptyState');
+    const resultContainer = document.getElementById('resultContainer');
+    const downloadImgBtn = document.getElementById('downloadImgBtn');
+    const annotatedCanvas = document.getElementById('annotatedCanvas');
+    const workCanvas = document.getElementById('workCanvas');
+
+    let loadedImage = null;
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.remove('hidden');
+    }
+
+    function hideError() {
+      errorBox.classList.add('hidden');
+    }
+
+    function handleFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showError('Sila muat naik fail gambar sahaja (PNG, JPG, atau WEBP).');
+        return;
+      }
+      hideError();
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImage = img;
+          chartPreview.src = e.target.result;
+          fileNameLabel.textContent = file.name || 'chart.png';
+          uploadPlaceholder.classList.add('hidden');
+          previewContainer.classList.remove('hidden');
+          previewContainer.classList.add('flex');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    dropZone.addEventListener('click', (e) => {
+      if (e.target.id === 'removeImageBtn') return;
+      chartFileInput.click();
+    });
+
+    chartFileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('drop-active');
+    });
+
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drop-active'));
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('drop-active');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    window.addEventListener('paste', (e) => {
+      const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+      for (const item of items) {
+        if (item.type.indexOf('image') === 0) {
+          handleFile(item.getAsFile());
+          break;
+        }
+      }
+    });
+
+    removeImageBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      loadedImage = null;
+      chartFileInput.value = '';
+      chartPreview.src = '';
+      uploadPlaceholder.classList.remove('hidden');
+      previewContainer.classList.add('hidden');
+      previewContainer.classList.remove('flex');
+    });
+
+    downloadImgBtn.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = `autochart-${(pairInput.value.trim() || 'analysis').toLowerCase()}.png`;
+      link.href = annotatedCanvas.toDataURL('image/png');
+      link.click();
+    });
+
+    // Helper: estimate background color from image corners
+    function detectBackgroundColor(data, w, h) {
+      const samples = [
+        [2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3],
+        [Math.floor(w * 0.5), 2], [Math.floor(w * 0.5), h - 3],
+      ];
+      let rSum = 0, gSum = 0, bSum = 0;
+      samples.forEach(([x, y]) => {
+        const idx = (y * w + x) * 4;
+        rSum += data[idx];
+        gSum += data[idx + 1];
+        bSum += data[idx + 2];
+      });
+      const n = samples.length;
+      return { r: rSum / n, g: gSum / n, b: bSum / n };
+    }
+
+    function colorDist(r, g, b, bg) {
+      return Math.abs(r - bg.r) + Math.abs(g - bg.g) + Math.abs(b - bg.b);
+    }
+
+    // Core client-side chart scanner (NO API KEY)
+    analyzeBtn.addEventListener('click', () => {
+      hideError();
+      if (!loadedImage) {
+        showError('Sila muat naik gambar chart terlebih dahulu.');
+        return;
+      }
+
+      const maxW = 900;
+      const scale = Math.min(1, maxW / loadedImage.width);
+      const w = Math.floor(loadedImage.width * scale);
+      const h = Math.floor(loadedImage.height * scale);
+
+      workCanvas.width = w;
+      workCanvas.height = h;
+      const ctx = workCanvas.getContext('2d');
+      ctx.drawImage(loadedImage, 0, 0, w, h);
+      const imgData = ctx.getImageData(0, 0, w, h).data;
+      const bg = detectBackgroundColor(imgData, w, h);
+
+      // Focus scan area (exclude typical axis margins)
+      const xStart = Math.floor(w * 0.04);
+      const xEnd = Math.floor(w * 0.88);
+      const yStart = Math.floor(h * 0.06);
+      const yEnd = Math.floor(h * 0.86);
+
+      const highs = [];
+      const lows = [];
+      const mids = [];
+      const xs = [];
+
+      const step = Math.max(1, Math.floor((xEnd - xStart) / 180));
+
+      for (let x = xStart; x <= xEnd; x += step) {
+        let minY = null;
+        let maxY = null;
+        let coloredCount = 0;
+
+        for (let y = yStart; y <= yEnd; y++) {
+          const idx = (y * w + x) * 4;
+          const r = imgData[idx];
+          const g = imgData[idx + 1];
+          const b = imgData[idx + 2];
+          const dist = colorDist(r, g, b, bg);
+          const isVividCandle = (Math.abs(g - r) > 25 && (g > 90 || r > 90)) || dist > 65;
+
+          if (isVividCandle) {
+            if (minY === null) minY = y;
+            maxY = y;
+            coloredCount++;
+          }
+        }
+
+        if (minY !== null && maxY !== null && coloredCount >= 2 && (maxY - minY) < (yEnd - yStart) * 0.85) {
+          xs.push(x);
+          highs.push(minY); // smaller Y = higher price
+          lows.push(maxY);  // larger Y = lower price
+          mids.push((minY + maxY) / 2);
+        }
+      }
+
+      if (xs.length < 10) {
+        showError('Struktur candlestick tidak dapat dikesan dengan jelas. Pastikan gambar chart jelas dan terang/gelap sekata.');
+        return;
+      }
+
+      const globalHighY = Math.min(...highs);
+      const globalLowY = Math.max(...lows);
+      const rangeY = Math.max(10, globalLowY - globalHighY);
+
+      const highIdx = highs.indexOf(globalHighY);
+      const lowIdx = lows.indexOf(globalLowY);
+      const latestMidY = mids[mids.length - 1];
+      const earlyAvgY = mids.slice(0, Math.floor(mids.length * 0.3)).reduce((a, b) => a + b, 0) / Math.max(1, Math.floor(mids.length * 0.3));
+      const lateAvgY = mids.slice(Math.floor(mids.length * 0.7)).reduce((a, b) => a + b, 0) / Math.max(1, mids.length - Math.floor(mids.length * 0.7));
+
+      const isUptrend = lateAvgY < earlyAvgY;
+
+      // Detect local Swing Highs (Resistance) & Swing Lows (Support)
+      const win = Math.max(3, Math.floor(xs.length * 0.06));
+      const rawRes = [];
+      const rawSup = [];
+
+      for (let i = win; i < xs.length - win; i++) {
+        const curH = highs[i];
+        const curL = lows[i];
+        let isLocalH = true;
+        let isLocalL = true;
+        for (let j = i - win; j <= i + win; j++) {
+          if (highs[j] < curH) isLocalH = false;
+          if (lows[j] > curL) isLocalL = false;
+        }
+        if (isLocalH) rawRes.push(curH);
+        if (isLocalL) rawSup.push(curL);
+      }
+
+      function clusterLevels(arr, minGap) {
+        if (!arr.length) return [];
+        const sorted = [...arr].sort((a, b) => a - b);
+        const clusters = [[sorted[0]]];
+        for (let i = 1; i < sorted.length; i++) {
+          const lastCluster = clusters[clusters.length - 1];
+          const avg = lastCluster.reduce((a, b) => a + b, 0) / lastCluster.length;
+          if (Math.abs(sorted[i] - avg) <= minGap) {
+            lastCluster.push(sorted[i]);
+          } else {
+            clusters.push([sorted[i]]);
+          }
+        }
+        return clusters
+          .map(c => c.reduce((a, b) => a + b, 0) / c.length)
+          .slice(0, 3);
+      }
+
+      const gap = rangeY * 0.08;
+      let resLevelsY = clusterLevels(rawRes, gap);
+      let supLevelsY = clusterLevels(rawSup, gap).reverse();
+
+      if (!resLevelsY.length) resLevelsY = [globalHighY];
+      if (!supLevelsY.length) supLevelsY = [globalLowY];
+
+      // Convert Y pixel to display value (real price if calibrated, else % of chart range)
+      const highInput = parseFloat(highPriceInput.value);
+      const lowInput = parseFloat(lowPriceInput.value);
+      const hasCalibration = !isNaN(highInput) && !isNaN(lowInput) && highInput > lowInput;
+
+      function formatY(y) {
+        const norm = (globalLowY - y) / rangeY; // 0 at bottom, 1 at top
+        if (hasCalibration) {
+          const price = lowInput + norm * (highInput - lowInput);
+          const decimals = (highInput - lowInput) < 10 ? 4 : 2;
+          return price.toFixed(decimals);
+        }
+        return `${(norm * 100).toFixed(1)}%`;
+      }
+
+      // Fibonacci Calculation
+      const fibRatios = [
+        { ratio: '0.0', val: 0.0, note: isUptrend ? 'Swing High' : 'Swing Low', golden: false },
+        { ratio: '0.236', val: 0.236, note: 'Retracement cetek', golden: false },
+        { ratio: '0.382', val: 0.382, note: 'Retracement awal', golden: false },
+        { ratio: '0.5', val: 0.5, note: 'Golden Zone (Tengah)', golden: true },
+        { ratio: '0.618', val: 0.618, note: 'Golden Ratio', golden: true },
+        { ratio: '0.786', val: 0.786, note: 'Retracement dalam', golden: false },
+        { ratio: '1.618', val: 1.618, note: 'Extension TP', golden: false },
+      ];
+
+      const fibLevels = fibRatios.map(f => {
+        const y = isUptrend
+          ? globalHighY + f.val * rangeY
+          : globalLowY - f.val * rangeY;
+        return { ...f, y, display: formatY(y) };
+      });
+
+      // Signal logic: relative position of latest candle within range + trend
+      const posNorm = (globalLowY - latestMidY) / rangeY; // 0 bottom, 1 top
+      let signal = 'NEUTRAL';
+      let confidence = '62%';
+      let tp1Y, tp2Y, slY;
+
+      if (posNorm <= 0.42 || (isUptrend && posNorm <= 0.65)) {
+        signal = 'BUY';
+        confidence = posNorm <= 0.35 ? '76%' : '68%';
+        tp1Y = resLevelsY[resLevelsY.length - 1] < latestMidY ? resLevelsY[resLevelsY.length - 1] : latestMidY - rangeY * 0.25;
+        tp2Y = globalHighY - rangeY * 0.1;
+        slY = Math.min(yEnd, globalLowY + rangeY * 0.12);
+      } else if (posNorm >= 0.62 || (!isUptrend && posNorm >= 0.42)) {
+        signal = 'SELL';
+        confidence = posNorm >= 0.7 ? '75%' : '67%';
+        tp1Y = supLevelsY[supLevelsY.length - 1] > latestMidY ? supLevelsY[supLevelsY.length - 1] : latestMidY + rangeY * 0.25;
+        tp2Y = globalLowY + rangeY * 0.1;
+        slY = Math.max(yStart, globalHighY - rangeY * 0.12);
+      } else {
+        signal = 'NEUTRAL';
+        confidence = '55%';
+        tp1Y = globalHighY;
+        tp2Y = globalLowY;
+        slY = latestMidY;
+      }
+
+      const risk = Math.max(1, Math.abs(slY - latestMidY));
+      const reward = Math.max(1, Math.abs(tp1Y - latestMidY));
+      const rrText = signal === 'NEUTRAL' ? '—' : `1:${(reward / risk).toFixed(2)}`;
+
+      // Render Annotated Canvas
+      annotatedCanvas.width = w;
+      annotatedCanvas.height = h;
+      const actx = annotatedCanvas.getContext('2d');
+      actx.drawImage(loadedImage, 0, 0, w, h);
+
+      // Draw Fibonacci Golden Zone & Lines
+      if (fiboToggle.checked) {
+        const fib50 = fibLevels.find(f => f.ratio === '0.5');
+        const fib618 = fibLevels.find(f => f.ratio === '0.618');
+        if (fib50 && fib618) {
+          const topY = Math.min(fib50.y, fib618.y);
+          const bandH = Math.abs(fib618.y - fib50.y);
+          actx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+          actx.fillRect(xStart, topY, xEnd - xStart, bandH);
+        }
+
+        fibLevels.forEach(f => {
+          if (f.y < 0 || f.y > h) return;
+          actx.save();
+          actx.strokeStyle = f.golden ? 'rgba(245, 158, 11, 0.9)' : 'rgba(148, 163, 184, 0.45)';
+          actx.lineWidth = f.golden ? 1.5 : 1;
+          actx.setLineDash([4, 4]);
+          actx.beginPath();
+          actx.moveTo(xStart, f.y);
+          actx.lineTo(xEnd, f.y);
+          actx.stroke();
+          actx.fillStyle = f.golden ? '#fbbf24' : '#cbd5e1';
+          actx.font = 'bold 10px JetBrains Mono, monospace';
+          actx.fillText(`Fibo ${f.ratio} (${f.display})`, xStart + 6, f.y - 4);
+          actx.restore();
+        });
+      }
+
+      // Draw S&R Lines
+      if (srOverlayToggle.checked) {
+        resLevelsY.forEach((y, i) => {
+          actx.save();
+          actx.strokeStyle = 'rgba(244, 63, 94, 0.95)';
+          actx.lineWidth = 2;
+          actx.beginPath();
+          actx.moveTo(xStart, y);
+          actx.lineTo(xEnd, y);
+          actx.stroke();
+          actx.fillStyle = '#fb7185';
+          actx.font = 'bold 11px JetBrains Mono, monospace';
+          actx.fillText(`R${i + 1}: ${formatY(y)}`, xEnd - 95, y - 5);
+          actx.restore();
+        });
+
+        supLevelsY.forEach((y, i) => {
+          actx.save();
+          actx.strokeStyle = 'rgba(16, 185, 129, 0.95)';
+          actx.lineWidth = 2;
+          actx.beginPath();
+          actx.moveTo(xStart, y);
+          actx.lineTo(xEnd, y);
+          actx.stroke();
+          actx.fillStyle = '#34d399';
+          actx.font = 'bold 11px JetBrains Mono, monospace';
+          actx.fillText(`S${i + 1}: ${formatY(y)}`, xEnd - 95, y + 13);
+          actx.restore();
+        });
+      }
+
+      // Update UI
+      const signalCard = document.getElementById('signalCard');
+      const signalBadge = document.getElementById('signalBadge');
+      signalCard.classList.remove('border-emerald-500', 'border-rose-500', 'border-amber-500');
+      signalBadge.classList.remove('text-emerald-400', 'text-rose-400', 'text-amber-400');
+
+      if (signal === 'BUY') {
+        signalCard.classList.add('border-emerald-500');
+        signalBadge.classList.add('text-emerald-400');
+      } else if (signal === 'SELL') {
+        signalCard.classList.add('border-rose-500');
+        signalBadge.classList.add('text-rose-400');
+      } else {
+        signalCard.classList.add('border-amber-500');
+        signalBadge.classList.add('text-amber-400');
+      }
+
+      signalBadge.textContent = signal;
+      document.getElementById('pairTimeframeTag').textContent = `${pairInput.value.trim() || 'Chart'} • ${timeframeSelect.value}`;
+      document.getElementById('confidenceValue').textContent = confidence;
+      document.getElementById('rrValue').textContent = `R:R ${rrText}`;
+
+      document.getElementById('entryValue').textContent = formatY(latestMidY);
+      document.getElementById('tp1Value').textContent = formatY(tp1Y);
+      document.getElementById('tp2Value').textContent = formatY(tp2Y);
+      document.getElementById('slValue').textContent = formatY(slY);
+
+      document.getElementById('resistanceList').innerHTML = resLevelsY
+        .map((y, i) => `
+          <li class="flex items-center justify-between p-2 rounded-lg bg-slate-950/60 border border-slate-800">
+            <span class="text-rose-400 font-semibold">R${i + 1}</span>
+            <span class="text-white font-semibold">${formatY(y)}</span>
+          </li>`).join('');
+
+      document.getElementById('supportList').innerHTML = supLevelsY
+        .map((y, i) => `
+          <li class="flex items-center justify-between p-2 rounded-lg bg-slate-950/60 border border-slate-800">
+            <span class="text-emerald-400 font-semibold">S${i + 1}</span>
+            <span class="text-white font-semibold">${formatY(y)}</span>
+          </li>`).join('');
+
+      const fiboCard = document.getElementById('fiboCard');
+      if (fiboToggle.checked) {
+        fiboCard.classList.remove('hidden');
+        document.getElementById('fiboSwingMeta').textContent = `Trend: ${isUptrend ? 'Uptrend ↑' : 'Downtrend ↓'}`;
+        document.getElementById('fiboTableBody').innerHTML = fibLevels.map(f => `
+          <tr class="${f.golden ? 'golden-row text-amber-200' : 'text-slate-300'}">
+            <td class="py-2 pr-2 font-semibold">${f.ratio}</td>
+            <td class="py-2 pr-2">${f.display}</td>
+            <td class="py-2 font-sans text-[11px] ${f.golden ? 'text-amber-300 font-medium' : 'text-slate-400'}">${f.note}</td>
+          </tr>`).join('');
+      } else {
+        fiboCard.classList.add('hidden');
+      }
+
+      document.getElementById('reasoningText').textContent =
+        `• Trend Dikesan: ${isUptrend ? 'Uptrend (Menaik)' : 'Downtrend (Menurun)'} berdasarkan purata pergerakan candlestick kiri ke kanan.
+` +
+        `• Kedudukan Harga Semasa: Berada sekitar ${(posNorm * 100).toFixed(1)}% dari julat rendah-tinggi chart.
+` +
+        `• Cadangan: ${signal} (${hasCalibration ? 'menggunakan kalibrasi harga anda' : 'skala relatif % — isi ruangan Kalibrasi Harga untuk nombor tepat'}).`;
+
+      emptyState.classList.add('hidden');
+      resultContainer.classList.remove('hidden');
+      resultContainer.classList.add('flex');
+    });
+  </script>
+</body>
+</html>
